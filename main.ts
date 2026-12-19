@@ -12,14 +12,16 @@
 // each line, a Set holds byte-exact latin1 row keys (so Unicode and
 // quoted commas need no decoding or CSV parsing, because rows compare
 // as whole lines), and kept rows are copied once into a single
-// preallocated output buffer.
+// preallocated output buffer. The buffer is allocUnsafe because only
+// the bytes the program writes are ever read back, through
+// subarray(0, o), so skipping the zero-fill is safe and faster.
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const entry = String.raw`// CSV Dedupe Sprint in Node
 import{readFileSync,readdirSync,writeFileSync}from'node:fs';
 const name=readdirSync('/input').find(n=>n.endsWith('.in')),buf=readFileSync('/input/'+name);
 const limit=buf.length-(buf.at(-1)===10?1:0); // final \n ends last row
-const seen=new Set(),out=Buffer.alloc(buf.length+1); // kept rows copied once
+const seen=new Set(),out=Buffer.allocUnsafe(buf.length+1); // kept rows copied once
 let o=0,start=0,header=true;
 while(buf.length&&start<=limit){ // one pass, Set lookup per row
  let end=buf.indexOf(10,start);if(end<0||end>limit)end=limit;
